@@ -30,7 +30,7 @@ sae:
   batch_size: 4096
   dead_tokens: 10_000_000
   # GPU memory budget per training group (parameters incl. Adam moments), elements
-  group_max_params: 6.0e9
+  group_max_params: 6.0e+9
   sweep_layer: probe_best             # full sweep on one layer per model, chosen config elsewhere
 
 ground_truth:

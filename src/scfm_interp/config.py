@@ -100,6 +100,9 @@ def load_config(path: str | Path | None = None, *, overrides: Mapping | None = N
 def load_model_config(name: str) -> dict:
     """Load ``configs/models/<name>.yaml`` (with env expansion)."""
     path = CONFIG_DIR / "models" / f"{name}.yaml"
+    extra = os.environ.get("SCFM_EXTRA_MODEL_CONFIGS")  # e.g. test fixtures, private overrides
+    if extra and (Path(extra) / f"{name}.yaml").exists():
+        path = Path(extra) / f"{name}.yaml"
     if not path.exists():
         known = sorted(p.stem for p in (CONFIG_DIR / "models").glob("*.yaml"))
         raise KeyError(f"unknown model config {name!r}; known: {known}")

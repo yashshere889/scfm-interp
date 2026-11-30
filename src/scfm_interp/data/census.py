@@ -79,8 +79,8 @@ def sample_census(out_dir: str | Path, n_cells: int = 2_000_000, min_tissues: in
                                                   obs_coords=np.sort(chunk["soma_joinid"].to_numpy()),
                                                   column_names={"obs": OBS_COLS})
                 ad.obs = ad.obs.merge(chunk[["soma_joinid", "holdout"]], on="soma_joinid", how="left")
-                ad.obs.index = ad.obs["soma_joinid"].astype(str)
-                ad.var.index = ad.var["feature_id"].astype(str)
+                ad.obs.index = pd.Index(ad.obs["soma_joinid"].astype(str).to_numpy(), name=None)
+                ad.var.index = pd.Index(ad.var["feature_id"].astype(str).to_numpy(), name=None)
                 ad.write_h5ad(path, compression="gzip")
             parts.append(path.name)
             log.info("wrote %s", path)

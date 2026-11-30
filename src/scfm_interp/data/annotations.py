@@ -58,12 +58,21 @@ def annotation_degree(gene_sets: dict[str, set]) -> Counter:
 
 
 def load_all(cfg_paths: dict, symbols) -> dict[str, set]:
+    """All annotation sets; a missing file is logged loudly and skipped so a
+    partial run is possible (the sources used are recorded in the output)."""
+    from ..utils.log import get_logger
+
+    log = get_logger("scfm.annotations")
     sets: dict[str, set] = {}
-    if cfg_paths.get("go_gmt"):
-        sets.update(load_gmt(cfg_paths["go_gmt"], "GO:"))
-    if cfg_paths.get("reactome_gmt"):
-        sets.update(load_gmt(cfg_paths["reactome_gmt"], "REACTOME:"))
-    if cfg_paths.get("hgnc"):
-        sets.update(load_hgnc_families(cfg_paths["hgnc"]))
+    loaders = (("go_gmt", lambda p: load_gmt(p, "GO:")), ("reactome_gmt", lambda p: load_gmt(p, "REACTOME:")),
+               ("hgnc", load_hgnc_families))
+    for key, fn in loaders:
+        p = cfg_paths.get(key)
+        if not p:
+            continue
+        if not Path(p).exists():
+            log.warning("annotation source %s missing at %s - SKIPPED (download it: slurm/viz/download_data.sh)", key, p)
+            continue
+        sets.update(fn(p))
     sets.update(pattern_families(symbols))
     return sets

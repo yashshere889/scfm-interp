@@ -201,7 +201,7 @@ def _sweep(cfg, d_model):
 
     s = cfg["sae"]
     cfgs = sweep_configs(d_model, s["expansions"], s["ks"], s["kinds"], s["seeds"], s["lr"], s["dead_tokens"])
-    return group_configs(cfgs, s["group_max_params"])
+    return group_configs(cfgs, float(s["group_max_params"]))
 
 
 def cmd_sae_groups(args):
@@ -278,7 +278,8 @@ def cmd_sae_eval(args):
             ers_vals.append(compute_ers_with_adapter(ad, b, args.layer, sae)["ers"])
             h = ad.forward(b, layers=[args.layer])["acts"][args.layer]
             v = torch.from_numpy(b.valid).to(h.device)[..., None].float()
-            hr = sae(h.reshape(-1, h.shape[-1]).float())[0].reshape(h.shape)
+            with torch.no_grad():
+                hr = sae(h.reshape(-1, h.shape[-1]).float())[0].reshape(h.shape)
             orig.append(((h.float() * v).sum(1) / v.sum(1).clamp_min(1)).cpu().numpy())
             rec.append(((hr * v).sum(1) / v.sum(1).clamp_min(1)).cpu().numpy())
             labels.append(obs[cfg["activations"]["cell_type_column"]].astype(str).to_numpy())
@@ -482,6 +483,50 @@ def cmd_exp1_annotate(args):
     print(shares.to_string())
 
 
+def _source_fn(cfg, paths, genes):
+    def fn(model, split):
+        return _source(cfg, paths, genes, split=split, model_cfg=load_model_config(model))
+    return fn
+
+
+def cmd_exp1_universality(args):
+    from .experiments.drivers import run_universality
+
+    cfg, paths, prereg = _ctx(args)
+    genes = _genes(paths)
+    models = dict(m.split(":") for m in args.models)
+    print(json.dumps(run_universality(cfg, paths, prereg, genes, _source_fn(cfg, paths, genes),
+                                      {k: int(v) for k, v in models.items()}, args.cells), indent=1))
+
+
+def cmd_exp1_steering(args):
+    from .experiments.drivers import run_steering
+
+    cfg, paths, prereg = _ctx(args)
+    genes = _genes(paths)
+    r = run_steering(cfg, paths, prereg, genes, _source_fn(cfg, paths, genes), args.model, args.layer)
+    print(f"{args.model} L{args.layer}: {r['n_moved']}/{r['of']} steering checks moved the output")
+
+
+def cmd_exp3(args):
+    from .experiments import drivers as D
+
+    cfg, paths, prereg = _ctx(args)
+    genes = _genes(paths)
+    if args.probe == "rsa":
+        src = _source(cfg, paths, genes, batch_cells=512) if args.reference == "coexpression" else None
+        r = D.run_rsa_probe(cfg, paths, prereg, genes, args.model, args.layers, args.reference, args.ref_path, src)
+        print(json.dumps({"trend": r["trend_with_depth"], "n_genes": r["n_genes"]}))
+    elif args.probe == "cellplm-spatial":
+        print(D.run_cellplm_spatial(cfg, paths, genes, args.dataset))
+    elif args.probe == "nicheformer-embed":
+        print(D.run_nicheformer_embed(cfg, paths, genes, args.dataset))
+    elif args.probe == "niche-probe":
+        print(json.dumps(D.run_niche_probe(cfg, paths, genes, args.dataset), indent=1, default=float))
+    else:
+        raise SystemExit(f"unknown probe {args.probe}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="scfm")
     sp = p.add_subparsers(dest="cmd", required=True)
@@ -515,6 +560,13 @@ def main(argv=None):
     c.set_defaults(fn=cmd_exp2_summary)
     c = sp.add_parser("exp1-annotate"); c.add_argument("model"); c.add_argument("--layer", type=int, required=True)
     c.add_argument("--sae"); c.add_argument("--seed-sweep", action="store_true"); c.set_defaults(fn=cmd_exp1_annotate)
+    c = sp.add_parser("exp1-universality"); c.add_argument("models", nargs="+", help="name:layer ...")
+    c.add_argument("--cells", type=int, default=50_000); c.set_defaults(fn=cmd_exp1_universality)
+    c = sp.add_parser("exp1-steering"); c.add_argument("model"); c.add_argument("--layer", type=int, required=True)
+    c.set_defaults(fn=cmd_exp1_steering)
+    c = sp.add_parser("exp3"); c.add_argument("probe", choices=["rsa", "cellplm-spatial", "nicheformer-embed", "niche-probe"])
+    c.add_argument("--model"); c.add_argument("--layers", type=int, nargs="*"); c.add_argument("--reference")
+    c.add_argument("--ref-path"); c.add_argument("--dataset"); c.set_defaults(fn=cmd_exp3)
     args = p.parse_args(argv)
     args.fn(args)
 
