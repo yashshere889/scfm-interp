@@ -117,3 +117,23 @@ bio-sae checkpoint format is provided (`SparseAutoencoder.export_bio_sae`).
 4. NVIDIA driver CUDA version vs container PyTorch wheels.
 5. Count of TFs passing selection in K562 (plan risk table: < 60 -> loosen to 60%
    knockdown, DoRothEA C, pool K562 + RPE1).
+
+### A2 follow-up (open): matching does not yet neutralise the confound in small simulations
+Small Gate 1 smoke run (300 genes, 20 regulators, CPU), after change matching:
+
+| World | trained toy SAE | random twin | co-expression NMF |
+|---|---|---|---|
+| GRN (should detect) | 0/20 | 0/20 | **20/20** |
+| copula (should not) | 0/20 | 1/20 | 0/20 |
+
+The co-expression baseline still "detects" every regulator. Two causes:
+1. residual imbalance: targets still change more than their matched non-targets
+   (SMD 0.17 at 300 genes; the supply of equally changed non-targets is small);
+2. the baseline's features are all the same signal (each gene's own expression
+   times a loading), so when that one comparison is nominally significant
+   (p < 0.05), BH passes all 256 features together: effectively one test per TF.
+Next steps to decide on: check balance at full Gate 1 scale (1,000 genes) and on
+K562; consider requiring |SMD| < 0.1 per TF (else drop the TF); or test the
+target-vs-non-target contrast on residualised |d| (|d| regressed on own change).
+The toy model's 0/20 at this scale is uninformative (64-d, 4 epochs, 4k cells);
+the full Gate 1 (256-d, 6 layers, 50k cells) runs on Barkla via slurm/gate1.sbatch.
