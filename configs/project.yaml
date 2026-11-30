@@ -1,0 +1,61 @@
+# Project-wide configuration.
+#
+# Storage layout follows the Barkla2 "Basic environment" guide (§5.1):
+#   home        /users/$USER                75GB / 100k files, backed up  -> nothing heavy here
+#   data        /mnt/data1/users/$USER      2.5TB / 300k files, backed up, READ-ONLY on compute nodes
+#   scratch     /mnt/scratch/users/$USER    2.0TB / 300k files, Lustre HDD, not backed up
+#   fastscratch /mnt/fastscratch/users/$USER 500GB / 500k files, Lustre NVMe, no redundancy
+#   localscratch /tmp/users/$USER           per-node NVMe, auto-deleted after 30 days (job-time only)
+#
+# Every path below may contain ${VAR} references; they are expanded from the
+# environment at load time, and any key can be overridden by an environment
+# variable SCFM_<SECTION>_<KEY> (e.g. SCFM_PATHS_SCRATCH=/tmp/x for local tests).
+
+project: scfm-interp
+
+paths:
+  # Lustre work areas. Slurm jobs MUST be submitted from scratch or fastscratch
+  # (Barkla Slurm guide §8: compute nodes may only write there).
+  scratch: /mnt/scratch/users/${USER}/scfm-interp
+  fastscratch: /mnt/fastscratch/users/${USER}/scfm-interp
+  # Backed-up long-term store for final, small artefacts (SAE weights, tables).
+  # Read-only from compute nodes: results are synced there from a viz node.
+  data: /mnt/data1/users/${USER}/scfm-interp
+  # Per-node NVMe, used to stage activation shards during SAE training.
+  localscratch: /tmp/users/${USER}/scfm-interp
+
+  # Where each kind of artefact lives (relative names resolve against a tier).
+  containers: fastscratch:containers          # one .sif per model (1 inode each)
+  hf_cache: fastscratch:hf_cache              # HuggingFace weights cache
+  checkpoints: fastscratch:checkpoints        # pretrained model checkpoints
+  raw_data: scratch:raw                       # Census subset, Perturb-seq, spatial, GT tables
+  processed: scratch:processed                # tokenised / subset AnnData
+  activation_cache: scratch:activations       # 10M-token float16 caches (largest item)
+  sae: scratch:sae                            # SAE checkpoints + final weights
+  results: scratch:results                    # per-experiment outputs
+  logs: scratch:logs
+
+storage_budget_gb:
+  # Hard caps checked before any large write (see scfm_interp.paths.check_budget).
+  # Leaves headroom under the per-user quotas listed above.
+  scratch: 1800
+  fastscratch: 450
+
+seed: 20261130
+
+compute:
+  # Barkla2 GPU partitions open to all users (GPU guide §14.6-14.7).
+  default_partition: gpu-h100        # 4x H100 80GB / node, 3-day limit
+  partitions:
+    gpu-h100: {gpu_mem_gb: 80, time_limit: "3-00:00:00", preemptible: false}
+    gpu-l40s: {gpu_mem_gb: 48, time_limit: "3-00:00:00", preemptible: false}
+    gpu-a100-lowbig: {gpu_mem_gb: 80, time_limit: "1-00:00:00", preemptible: true}
+    gpu-a-lowsmall: {gpu_mem_gb: 48, time_limit: "1-00:00:00", preemptible: true}
+    gpu-l40s-low: {gpu_mem_gb: 48, time_limit: "1-00:00:00", preemptible: true}
+  # Checkpoint at least this often so a pre-empted / requeued job loses little.
+  checkpoint_every_minutes: 20
+  max_jobs_per_user: 1000            # Barkla job limits §11 (arrays count per task)
+
+# Shared vocabulary rule: every comparison across models is scored on the
+# intersection of genes that all seven models can tokenise.
+shared_vocabulary: true
