@@ -33,13 +33,14 @@ def covariate_bins(cov: pd.DataFrame, n_bins: int | dict = 10) -> pd.DataFrame:
 
 
 def match_genes(targets, candidates, cov: pd.DataFrame, k: int = 1, n_bins: int | dict = 10,
-                rng: np.random.Generator | None = None) -> dict:
+                rng: np.random.Generator | None = None, weights: dict | None = None) -> dict:
     """Pick ``k`` matched candidates per target gene.
 
     Parameters
     ----------
     targets, candidates : iterables of gene ids present in ``cov.index``
     cov : covariates (numeric columns), rows indexed by gene id
+    weights : optional per-covariate weights for the nearest-neighbour fallback
     Returns dict with ``matches`` (list of matched gene ids, len ~ k*len(targets)),
     ``pairs`` (target -> list), ``exact_fraction`` (share matched inside stratum).
     """
@@ -49,9 +50,13 @@ def match_genes(targets, candidates, cov: pd.DataFrame, k: int = 1, n_bins: int 
     if not targets or not cand:
         return {"matches": [], "pairs": {}, "exact_fraction": float("nan"), "shortfall": len(targets) * k}
     universe = cov.loc[list(dict.fromkeys(targets + cand))]
-    bins = covariate_bins(universe, n_bins)
-    key = bins.astype(str).agg("|".join, axis=1)
+    if n_bins:  # exact strata first, nearest-neighbour fallback
+        key = covariate_bins(universe, n_bins).astype(str).agg("|".join, axis=1)
+    else:       # pure (weighted) nearest-neighbour matching
+        key = pd.Series([f"_{i}" for i in range(len(universe))], index=universe.index)
     z = (universe - universe.mean()) / universe.std(ddof=0).replace(0, 1)
+    if weights:  # emphasise covariates in the nearest-neighbour fallback
+        z = z * pd.Series({c: float(weights.get(c, 1.0)) for c in z.columns})
     pool = {}
     for g in cand:
         pool.setdefault(key[g], []).append(g)

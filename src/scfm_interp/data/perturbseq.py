@@ -129,7 +129,9 @@ def pseudobulk_de(Xp: np.ndarray, Xc: np.ndarray, q: float = 0.05) -> pd.DataFra
     t, p = stats.ttest_ind(lp, lc, axis=0, equal_var=False)
     p = np.where(np.isnan(p), 1.0, p)
     rej, qv = benjamini_hochberg(p, q)
-    return pd.DataFrame({"logfc": lp.mean(0) - lc.mean(0), "t": np.nan_to_num(t), "p": p, "q": qv, "de": rej})
+    sd = np.sqrt((lp.var(0, ddof=1) + lc.var(0, ddof=1)) / 2)
+    d = np.where(sd > 0, (lp.mean(0) - lc.mean(0)) / np.where(sd > 0, sd, 1), 0.0)
+    return pd.DataFrame({"logfc": lp.mean(0) - lc.mean(0), "d": d, "t": np.nan_to_num(t), "p": p, "q": qv, "de": rej})
 
 
 def select_tfs(pd_: PerturbData, tf_targets: dict[str, dict], vocab_symbols: set[str], rng: np.random.Generator,

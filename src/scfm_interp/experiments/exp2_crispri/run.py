@@ -52,18 +52,32 @@ def prepare_tf_inputs(pdata: PerturbData, tfs: Sequence[str], network: dict, all
         cand = [g for g in cov.index if g not in known and g != tf and g in de.index
                 and not (exclude_de and de.loc[g, "de"])]
         c = cov[match_cols].copy()
-        if nt_cfg.get("match_on_abs_logfc"):
-            # compare targets with equally changed non-targets (own-expression confound)
-            c["abs_logfc"] = de["logfc"].abs().reindex(c.index).fillna(0.0)
+        weights = {}
+        if nt_cfg.get("match_on_abs_change"):
+            # compare targets with *equally changed* non-targets (own-expression confound):
+            # |standardised change| of the gene's own log-expression, the same scale as the
+            # test's |d|
+            c["abs_change"] = de["d"].abs().reindex(c.index).fillna(0.0)
+            weights["abs_change"] = float(nt_cfg.get("abs_change_weight", 3.0))
         if nt_cfg.get("match_on_coexpression_with_tf") and coexpr is not None and tf in coexpr:
             c["coexpr_tf"] = coexpr[tf].reindex(c.index).fillna(0)
-        m = match_genes(targets, cand, c, k=nt_cfg["per_target"], rng=rng)
+        m = match_genes(targets, cand, c, k=nt_cfg["per_target"], rng=rng,
+                        n_bins=nt_cfg.get("n_bins"), weights=weights)
         logfc = {genes.idx_symbol(g): float(de.loc[g, "logfc"]) for g in targets if g in de.index}
         out.append({"tf": tf, "rows": rows, "ctrl": ctrl, "Xp": Xp, "Xc": Xc, "var_gene_idx": var_gene_idx,
                     "targets": genes.lookup(targets, "symbol"), "nontargets": genes.lookup(m["matches"], "symbol"),
                     "tf_gene": genes.idx_symbol(tf), "logfc": logfc, "match_exact_fraction": m["exact_fraction"],
+                    "balance": _balance(targets, m["matches"], c),
                     "obs_p": pdata.obs.iloc[rows], "obs_c": pdata.obs.iloc[ctrl]})
     return out
+
+
+def _balance(targets, matches, cov) -> dict:
+    from ...stats.matching import balance_table
+
+    if not targets or not matches:
+        return {}
+    return balance_table(targets, matches, cov)["smd"].round(3).to_dict()
 
 
 def run_readout(readout, tf_inputs: list[dict], prereg: dict, out_path: Path, seed: int = 0,

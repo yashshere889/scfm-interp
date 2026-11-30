@@ -43,14 +43,21 @@ experiment2:
   effect_size: abs_standardised_mean_difference   # |d| per (gene, feature), perturbed vs control
   min_cells_per_gene: 10            # a gene must have a token in >= 10 cells in each group
   nontargets:
-    per_target: 2
+    per_target: 1                   # 2 worsened |change| balance in simulation (SMD 0.17 vs 0.12)
     match_on: [mean_logexpr, annotation_degree, gene_length, gc_content]
     # DEVIATION FROM PLAN TEXT (PI decision 2026-11-30): non-targets are also matched on
-    # |logFC| in the same knockdown, so targets are compared with *equally changed*
-    # non-targets. This removes the own-expression confound (a readout that only reflects
-    # each gene's own input change no longer passes). It replaces the plan's "not DE"
-    # requirement, which is incompatible with |logFC| matching (exclude_de_q: null).
-    match_on_abs_logfc: true
+    # how much they changed in the same knockdown ("|logFC|"), so targets are compared with
+    # *equally changed* non-targets. Operationalised as |standardised change| (|d| of the
+    # gene's own log-expression, the scale of the test statistic), weighted x3 in the
+    # matching. This removes the own-expression confound. It replaces the plan's "not DE"
+    # requirement, which is incompatible with change matching (exclude_de_q: null).
+    match_on_abs_change: true
+    abs_change_weight: 10.0
+    # matching method: weighted nearest neighbour on standardised covariates, without
+    # replacement (n_bins: null = no exact strata). Chosen on the simulated GRN
+    # (1,000 genes): exact strata left |change| imbalanced (SMD 0.36-0.80); weighted NN
+    # with 1 non-target per target gave SMD ~0.12. Per-TF balance (SMD) is recorded.
+    n_bins: null
     exclude_de_q: null              # plan text: 0.05 (non-targets not DE); see above
     de_q: 0.05                      # FDR for the pseudobulk DE table itself
     # Optional covariate if Gate 1's copula control shows co-expression sensitivity.

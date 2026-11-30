@@ -43,12 +43,23 @@ satisfiable by an own-expression readout. Options:
    equally changed non-targets), which isolates regulation-specific structure;
 3. use only targets that are not DE themselves (tests whether the model "knows" a
    relationship the input does not show).
-**Decision: option 2.** Non-targets are matched on |logFC| in the same knockdown
-in addition to expression, annotation degree, gene length and GC
-(`nontargets.match_on_abs_logfc: true`). This replaces the plan's "not
+**Decision: option 2.** Non-targets are matched on how much they changed in the
+same knockdown, in addition to expression, annotation degree, gene length and GC
+(`nontargets.match_on_abs_change: true`). This replaces the plan's "not
 differentially expressed" requirement (`exclude_de_q: null`), which cannot hold
 at the same time; known targets from any source remain excluded. Gate 1 uses the
 same rule, so the positive control tests exactly this version.
+
+Operationalisation (tuned on the simulated GRN, never on real CRISPRi data):
+* change = |standardised mean difference| of the gene's own log-normalised
+  expression, perturbed vs matched controls (the same scale as the test's |d|;
+  raw |logFC| left targets more changed than non-targets);
+* weighted nearest-neighbour matching without replacement on standardised
+  covariates, change weighted x10, no exact strata, 1 non-target per target.
+  Balance on 1,000 simulated genes: exact strata SMD 0.36-0.80; weighted NN with 2
+  per target 0.17; with 1 per target 0.12. Per-TF SMDs are stored with the inputs
+  (`balance`) and should be reported; in K562 (~15k genes, many indirectly
+  affected genes) balance should be easier to achieve.
 
 ### A3. TranscriptFormer causal-order test is trivial as written (3c)
 The attention mask is causal, so a TF placed after a target cannot influence the
