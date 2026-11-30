@@ -38,11 +38,17 @@ class Paths:
     def resolve(self, spec: str) -> Path:
         """Resolve ``tier:rel`` / absolute / named entry of ``paths``."""
         entries = self.cfg["paths"]
-        if spec in entries and spec not in TIERS:
+        if spec in TIERS:
+            return self.tier(spec)
+        if spec in entries:
             spec = entries[spec]
         if ":" in spec and not spec.startswith("/"):
-            tier, rel = spec.split(":", 1)
-            return self.tier(tier) / rel
+            head, rel = spec.split(":", 1)
+            if head in TIERS:
+                return self.tier(head) / rel
+            if head in entries:  # named entry as prefix, e.g. raw_data:ground_truth/x.tsv
+                return self.resolve(entries[head]) / rel
+            raise KeyError(f"unknown path prefix {head!r} in {spec!r}")
         return Path(spec)
 
     def __getattr__(self, item: str) -> Path:  # paths.sae, paths.results, ...

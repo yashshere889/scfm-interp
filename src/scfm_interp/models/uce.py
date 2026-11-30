@@ -160,6 +160,10 @@ class UCEAdapter(ModelAdapter):
                 i += len(to_add)
                 sent[b, i], special[b, i] = CHR_R, TOK_OTHER
                 i += 1
+            if c.get("shuffle_order", False):  # 3d artifact check: destroy chromosome grouping
+                gp = np.flatnonzero(special[b, :i] == TOK_GENE)
+                perm = rng.permutation(gp)
+                sent[b, gp], gidx[b, gp] = sent[b, perm], gidx[b, perm]
             mask[b, :i] = 1
             longest = max(longest, i)
         longest = max(longest, 1)

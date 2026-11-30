@@ -1,0 +1,19 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu126
+    TORCH_VERSION=2.7.1
+    UCE_COMMIT=9c416007be15ad6753dc84af4468c1dc10421ab9
+
+%labels
+    Description UCE (snap-stanford/UCE) pinned commit + scfm-interp deps
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir torch=={{ TORCH_VERSION }} --index-url {{ TORCH_INDEX }}
+    git clone https://github.com/snap-stanford/UCE /opt/UCE && cd /opt/UCE && git checkout {{ UCE_COMMIT }}
+    pip install --no-cache-dir accelerate scanpy "numpy<2.3" scipy pandas scikit-learn pyyaml anndata h5py statsmodels einops tqdm
+
+%environment
+    export PYTHONNOUSERSITE=1

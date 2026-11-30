@@ -1,0 +1,17 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu126
+    TORCH_VERSION=2.7.1
+    CELLPLM_COMMIT=b59ee7688b1bd2a745856a610248b46f15019a22
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir torch=={{ TORCH_VERSION }} --index-url {{ TORCH_INDEX }}
+    git clone https://github.com/OmicsML/CellPLM /opt/CellPLM && cd /opt/CellPLM && git checkout {{ CELLPLM_COMMIT }}
+    pip install --no-cache-dir scanpy torchmetrics "numpy<2.3" scipy pandas scikit-learn pyyaml anndata h5py statsmodels einops tqdm
+    pip install --no-cache-dir --no-deps -e /opt/CellPLM
+
+%environment
+    export PYTHONNOUSERSITE=1

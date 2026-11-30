@@ -1,0 +1,18 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu126
+    TORCH_VERSION=2.7.1
+
+%labels
+    Description scfm-interp analysis stack: SAEs, statistics, Gate 1 toy models, baselines (scvi-tools), Census
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends git build-essential && rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir torch=={{ TORCH_VERSION }} --index-url {{ TORCH_INDEX }}
+    pip install --no-cache-dir "numpy<2.3" scipy pandas scikit-learn pyyaml anndata h5py statsmodels einops \
+        scanpy "scvi-tools>=1.1" "cellxgene-census>=1.15" omegaconf
+
+%environment
+    export PYTHONNOUSERSITE=1

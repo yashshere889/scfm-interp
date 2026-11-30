@@ -1,0 +1,19 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu126
+    TF_COMMIT=2ce3b4aa071192202ae30cbc9f91b33c6d8be2ed
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends git build-essential && rm -rf /var/lib/apt/lists/*
+    git clone https://github.com/czi-ai/transcriptformer /opt/transcriptformer && cd /opt/transcriptformer && git checkout {{ TF_COMMIT }}
+    # transcriptformer 0.6.1 pins torch==2.13.0 (flex_attention). Install it from the index that
+    # matches Barkla's NVIDIA driver first, so pip does not pull a CUDA build the driver cannot run.
+    TORCH_PIN=$(grep -oE '"torch==[0-9.]+"' pyproject.toml | tr -d '"' | cut -d= -f3)
+    pip install --no-cache-dir "torch==${TORCH_PIN}" --index-url {{ TORCH_INDEX }}
+    pip install --no-cache-dir -e /opt/transcriptformer
+    pip install --no-cache-dir "numpy<2.3" scipy pandas scikit-learn pyyaml anndata h5py statsmodels einops
+
+%environment
+    export PYTHONNOUSERSITE=1

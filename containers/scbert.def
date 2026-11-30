@@ -1,0 +1,22 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu126
+    TORCH_VERSION=2.7.1
+    SCBERT_COMMIT=262fd4b91f3f1c21a6e595d03d4ef423e16ffc99
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir torch=={{ TORCH_VERSION }} --index-url {{ TORCH_INDEX }}
+    git clone https://github.com/TencentAILabHealthcare/scBERT /opt/scBERT && cd /opt/scBERT && git checkout {{ SCBERT_COMMIT }}
+    # torch.qr was removed from PyTorch; Performer only uses it to *initialise* the random
+    # projection, which the checkpoint overwrites (registered buffer) -> results unchanged
+    sed -i 's/torch\.qr(\([^,]*\), some = True)/torch.linalg.qr(\1, mode = "reduced")/; s/torch\.qr(\([^)]*\))/torch.linalg.qr(\1)/' /opt/scBERT/performer_pytorch/performer_pytorch.py
+    grep -n "linalg.qr" /opt/scBERT/performer_pytorch/performer_pytorch.py
+    pip install --no-cache-dir local-attention scanpy "numpy<2.3" scipy pandas scikit-learn pyyaml anndata h5py statsmodels einops
+    mkdir -p /opt/scBERT/data   # gene2vec_16906.npy is bound in from fastscratch at run time
+
+%environment
+    export PYTHONNOUSERSITE=1
+    export PYTHONPATH=/opt/scBERT:$PYTHONPATH

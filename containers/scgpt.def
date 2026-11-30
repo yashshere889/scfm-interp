@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: python:3.10-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu121
+    SCGPT_COMMIT=cebd6fae655b9c585a4807daa3ac31bb764f06b4
+
+%labels
+    Description scGPT whole-human without flash-attn (use_fast_transformer=False; checkpoint params renamed by load_pretrained)
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends git build-essential && rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir torch==2.2.2 --index-url {{ TORCH_INDEX }}
+    git clone https://github.com/bowang-lab/scGPT /opt/scGPT && cd /opt/scGPT && git checkout {{ SCGPT_COMMIT }}
+    pip install --no-cache-dir scanpy anndata "numpy<2" scipy pandas scikit-learn pyyaml h5py statsmodels einops cell-gears==0.0.2 \
+        "torchtext==0.17.2" leidenalg datasets typing_extensions
+    pip install --no-cache-dir --no-deps -e /opt/scGPT
+
+%environment
+    export PYTHONNOUSERSITE=1

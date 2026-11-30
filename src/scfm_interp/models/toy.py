@@ -1,7 +1,7 @@
 """Small Geneformer-style transformer for the Gate 1 positive/negative controls.
 
-Rank-value encoding (Geneformer): expressed genes are normalised by their
-non-zero median across the training corpus, sorted in decreasing order and
+Rank-value encoding (Geneformer): counts are normalised to 10k per cell,
+expressed genes are divided by their non-zero median across the training corpus, sorted in decreasing order and
 truncated to ``max_len``; a CLS token is prepended. The model is a 6-layer
 pre-norm BERT encoder trained with masked-gene prediction. It is deliberately
 the same kind of model as the reference arms so that "the test can detect
@@ -78,11 +78,13 @@ class ToyAdapter(ModelAdapter):
         ids[:, 0] = CLS
         special[:, 0] = TOK_CLS
         med = self.medians[var_gene_idx]
+        tot = X.sum(1)
         for b in range(B):
             nz = np.flatnonzero(X[b] > 0)
             if len(nz) == 0:
                 continue
-            score = X[b, nz] / np.where(med[nz] > 0, med[nz], 1.0)
+            # Geneformer: normalise to 10k per cell, divide by non-zero median, rank
+            score = X[b, nz] / max(tot[b], 1.0) * 1e4 / np.where(med[nz] > 0, med[nz], 1.0)
             order = nz[np.argsort(-score, kind="stable")][: self.max_len]
             n = len(order)
             ids[b, 1:1 + n] = var_gene_idx[order] + N_SPECIAL

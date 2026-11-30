@@ -1,0 +1,16 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%arguments
+    TORCH_INDEX=https://download.pytorch.org/whl/cu126
+    TORCH_VERSION=2.7.1
+
+%labels
+    Description Geneformer V2 via HuggingFace transformers (weights + token/median dictionaries on fastscratch)
+
+%post
+    pip install --no-cache-dir torch=={{ TORCH_VERSION }} --index-url {{ TORCH_INDEX }}
+    pip install --no-cache-dir "transformers>=4.40,<5" accelerate "numpy<2.3" scipy pandas scikit-learn pyyaml anndata h5py statsmodels einops
+
+%environment
+    export PYTHONNOUSERSITE=1

@@ -1,0 +1,80 @@
+# Pipeline settings (scales from the plan). Paths resolve via configs/project.yaml tiers.
+
+corpus:
+  name: census_sample
+  census_version: "2025-01-30"
+  n_cells: 2_000_000
+  min_tissues: 20
+  holdout_cells: 50_000           # Experiment 1 universality set (never used for SAE training)
+  part_size: 50_000
+  # exclusions: every cell line and donor used in the CRISPRi tests (K562, RPE1 are
+  # cell lines; Census 'normal' primary data excludes them, listed here for audit)
+  exclude_dataset_ids: []
+  exclude_donor_ids: []
+
+activations:
+  tokens_per_cell: 50
+  sae_training_tokens: 100_000_000    # streamed, never stored
+  analysis_cache_tokens: 10_000_000   # float16 cache per layer (scratch tier)
+  shard_tokens: 1_000_000
+  buffer_tokens: 2_000_000            # SAE shuffle buffer (host RAM; ~5 GB at d=1280)
+  probe_cells: 20_000                 # cells for the best-layer cell-type probe
+  cell_type_column: cell_type
+
+sae:
+  expansions: [4, 8, 16]
+  ks: [16, 32, 64]
+  kinds: [topk, batchtopk]
+  seeds: [0, 1, 2]
+  lr: 2.0e-4
+  batch_size: 4096
+  dead_tokens: 10_000_000
+  # GPU memory budget per training group (parameters incl. Adam moments), elements
+  group_max_params: 6.0e9
+  sweep_layer: probe_best             # full sweep on one layer per model, chosen config elsewhere
+
+ground_truth:
+  trrust: raw_data:ground_truth/trrust_rawdata.human.tsv
+  dorothea: raw_data:ground_truth/dorothea_hs_ABCDE.csv
+  chip_atlas_dir: raw_data:ground_truth/chip_atlas
+  go_gmt: raw_data:annotations/c5.go.v2024.1.Hs.symbols.gmt
+  reactome_gmt: raw_data:annotations/c2.cp.reactome.v2024.1.Hs.symbols.gmt
+  hgnc: raw_data:annotations/hgnc_complete_set.txt
+  sequence_covariates: raw_data:annotations/ensembl_gene_length_gc.tsv
+  orthologs: raw_data:orthologs/human_mouse_biomart.tsv
+
+perturbseq:
+  k562: raw_data:perturbseq/K562_gwps_tf_subset.h5ad      # subset by slurm/viz/prepare_perturbseq.sh
+  rpe1: raw_data:perturbseq/rpe1_raw_singlecell_01.h5ad
+  # Source: Replogle et al. 2022 Figshare+ record (VERIFY: doi:10.25452/figshare.plus.20029387).
+  # Fill the per-file download URLs below from that record before running the viz-node download.
+  k562_source_url: ""   # K562 genome-wide raw single-cell h5ad
+  rpe1_source_url: ""   # RPE1 essential raw single-cell h5ad
+
+spatial:
+  # 2-3 held-out sections; confirm absence from SpatialCorpus-110M and CellPLM training data
+  datasets: []          # e.g. [{name: merfish_x, path: raw_data:spatial/merfish_x.h5ad, section_key: section}]
+
+gate1:
+  seed: 0
+  n_genes: 1000
+  n_masters: 60
+  n_regulators: 160
+  n_knockdowns: 100
+  n_control: 5000
+  n_per_kd: 150
+  n_train: 50_000
+  d_model: 256
+  n_layers: 6
+  n_heads: 8
+  max_len: 512
+  epochs: 20
+  batch_size: 128
+  layer: 3
+  sae_expansion: 8
+  sae_k: 32
+  sae_tokens: 20_000_000
+  tokens_per_cell: 50
+  buffer: 1_000_000
+  sae_batch: 4096
+  dead_tokens: 2_000_000
