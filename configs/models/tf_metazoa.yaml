@@ -1,0 +1,10 @@
+# TranscriptFormer TF-Metazoa (12 species; cross-species H5). `transcriptformer download tf-metazoa`.
+adapter: transcriptformer
+container: transcriptformer.sif
+checkpoint_path: ${SCFM_CHECKPOINTS}/transcriptformer/tf_metazoa
+inference_config: /opt/transcriptformer/conf/inference_config.yaml
+compile_block_mask: false
+batch_size: 8
+layers: early_mid_late_probe
+benchmark: {kind: linear_probe, reference: "TranscriptFormer paper cell-type classification"}
+ortholog_map_file: ${SCFM_RAW}/orthologs/human_mouse_one2one.tsv   # mouse -> human one-to-one

@@ -1,0 +1,9 @@
+# scGPT whole-human (reference arm). Checkpoint folder: args.json, vocab.json, best_model.pt.
+adapter: scgpt
+container: scgpt.sif
+model_dir: ${SCFM_CHECKPOINTS}/scgpt/whole_human
+max_length: 1200
+batch_size: 32
+d_model: 512
+layers: early_mid_late_probe
+benchmark: {kind: zero_shot_clustering, reference: "scGPT zero-shot cell embedding tutorial"}

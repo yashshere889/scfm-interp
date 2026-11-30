@@ -1,0 +1,9 @@
+# TranscriptFormer TF-Sapiens (human only; CRISPRi test). `transcriptformer download tf-sapiens`.
+adapter: transcriptformer
+container: transcriptformer.sif
+checkpoint_path: ${SCFM_CHECKPOINTS}/transcriptformer/tf_sapiens
+inference_config: /opt/transcriptformer/conf/inference_config.yaml
+compile_block_mask: false
+batch_size: 8
+layers: early_mid_late_probe
+benchmark: {kind: linear_probe, reference: "TranscriptFormer paper cell-type classification"}

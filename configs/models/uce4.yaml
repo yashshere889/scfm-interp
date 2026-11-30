@@ -1,0 +1,18 @@
+# UCE 4-layer (fast iteration). Files from UCE's figshare (see slurm/viz/download_checkpoints.sh).
+adapter: uce
+container: uce.sif
+repo_dir: /opt/UCE
+nlayers: 4
+d_model: 1280
+model_loc: ${SCFM_CHECKPOINTS}/uce/4layer_model.torch
+token_file: ${SCFM_CHECKPOINTS}/uce/all_tokens.torch
+protein_embeddings_dir: ${SCFM_CHECKPOINTS}/uce/protein_embeddings/
+offset_pkl_path: ${SCFM_CHECKPOINTS}/uce/species_offsets.pkl
+spec_chrom_csv_path: ${SCFM_CHECKPOINTS}/uce/species_chrom.csv
+species: human
+pad_length: 1536
+sample_size: 1024
+batch_size: 25                # UCE repo default (80GB GPU for the 33-layer model)
+enable_nested_tensor: false   # hooks need dense tensors; sanity check verifies equivalence
+layers: all                   # plan: every layer for UCE 4-layer
+benchmark: {kind: scib_label_transfer, reference: "UCE paper Table/Fig. (Tabula Sapiens label transfer)"}

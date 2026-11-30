@@ -1,0 +1,13 @@
+# scBERT pretrained Performer (panglao_pretrain.pth, Google Drive link in scBERT README).
+adapter: scbert
+container: scbert.sif
+repo_dir: /opt/scBERT
+checkpoint: ${SCFM_CHECKPOINTS}/scbert/panglao_pretrain.pth
+gene_panel: ${SCFM_CHECKPOINTS}/scbert/panglao_gene_panel.txt     # var_names of panglao_10000.h5ad, one per line
+gene2vec_cwd: /opt/scBERT/performer_pytorch      # so that ../data/gene2vec_16906.npy resolves
+bin_num: 5
+d_model: 200
+batch_size: 8
+sample_expressed_only: true
+layers: all
+benchmark: {kind: finetune_annotation, reference: "scBERT Zheng68K annotation (fine-tuned); zero-shot pooled kNN as sanity"}

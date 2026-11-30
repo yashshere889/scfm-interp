@@ -1,0 +1,9 @@
+# CellPLM 20230926_85M (Dropbox release; see download script).
+adapter: cellplm
+container: cellplm.sif
+ckpt_dir: ${SCFM_CHECKPOINTS}/cellplm
+pretrain_prefix: 20230926_85M
+overwrite_config: {}          # imputation-pipeline overrides are applied in the adapter
+batch_cells: 2000             # one forward = one tissue sentence; keep cells of one sample together
+layers: all
+benchmark: {kind: zero_shot_clustering, reference: "CellPLM tutorial cell_embedding.ipynb (ARI/NMI)"}

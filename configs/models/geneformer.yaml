@@ -1,0 +1,13 @@
+# Geneformer V2-316M (reference arm; same checkpoint as the published audit).
+adapter: geneformer
+container: geneformer.sif
+model_dir: ${SCFM_CHECKPOINTS}/geneformer/Geneformer-V2-316M
+token_dictionary: ${SCFM_CHECKPOINTS}/geneformer/token_dictionary_gc104M.pkl
+gene_median_dictionary: ${SCFM_CHECKPOINTS}/geneformer/gene_median_dictionary_gc104M.pkl
+model_input_size: 4096
+emb_layer: -1                 # Geneformer convention: penultimate layer
+emb_mode: mean
+batch_size: 16
+d_model: 1152
+layers: early_mid_late_probe
+benchmark: {kind: linear_probe, reference: "Geneformer V2 cell classification"}
