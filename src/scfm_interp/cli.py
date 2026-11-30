@@ -41,7 +41,9 @@ log = get_logger("scfm.cli")
 def _ctx(args):
     cfg = load_config("pipeline.yaml")
     paths = get_paths(cfg)
-    prereg = load_yaml(CONFIG_DIR / "prereg.yaml")
+    import os
+
+    prereg = load_yaml(os.environ.get("SCFM_PREREG", CONFIG_DIR / "prereg.yaml"))
     seed_everything(cfg["seed"])
     return cfg, paths, prereg
 

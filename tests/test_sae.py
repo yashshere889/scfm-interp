@@ -112,3 +112,12 @@ def test_seed_stability():
     D = torch.randn(50, 8)
     s = seed_stability([D, D + 0.01 * torch.randn(50, 8), torch.randn(50, 8)])
     assert 0.2 < s["mean_pairwise"] < 0.8
+
+
+def test_freeze_refused_with_pending_decisions(tmp_path):
+    from scfm_interp.sae.select import PendingDecisions
+
+    df = pd.DataFrame([dict(name="a", kind="topk", expansion=4, k=16, seed=0, n_features=10, l0=16, ers=0.9,
+                            variance_explained=0.8, dead_fraction=0.0, probe_retention=1.0)])
+    with pytest.raises(PendingDecisions):
+        freeze_selection(select_sae(df), df, tmp_path / "s.json", {"pending_decisions": ["x"]})

@@ -6,7 +6,7 @@ analysis and must be settled before the first SAE selection is frozen.
 
 ## A. Problems found while implementing
 
-### A1. The Experiment 2 test cannot reject anything as written (NEEDS PI DECISION)
+### A1. The Experiment 2 test cannot reject anything as written (PENDING - discuss)
 The plan: permutation test with 10,000 shuffles per feature, BH at 5% across
 features. With m features BH can only reject at p <= 0.05/m. A permutation p-value
 is at least 1/(n_perm + 1) = 1e-4, while BH needs ~2.5e-6 for m = 20,480 (UCE 16x).
@@ -14,7 +14,9 @@ So **no feature of any model can ever pass**, and every TF would be a non-hit by
 construction. The small Gate 1 run showed exactly this (minimum q pinned at
 m/(n_perm+1)).
 
-Implemented fix (in `configs/prereg.yaml`, flagged as a deviation):
+Status: **pending discussion** (`pending_decisions` in `configs/prereg.yaml`;
+`sae-select --freeze` is refused until it is resolved). Proposed fix, implemented
+and switched on in the current file so Gate 1 can be run:
 * **adaptive permutations**: 10,000 shuffles for every feature, then features near
   the BH boundary get more shuffles (x10 per round) until >= 20 exceedances or
   1,000,000 shuffles; p-values remain exact permutation p-values;
@@ -26,7 +28,7 @@ Alternatives if preferred: max-statistic (Westfall-Young) permutation for FWER
 (works with 10,000 shuffles, more conservative), or GPD tail approximation of the
 permutation null.
 
-### A2. Own-expression confound in Experiment 2 (NEEDS PI ATTENTION)
+### A2. Own-expression confound in Experiment 2 (DECIDED 2026-11-30: match on |logFC|)
 Target genes are often differentially expressed in the knockdown; matched
 non-targets are by construction *not* DE. Any representation that reflects a gene's
 own input expression therefore responds more at targets than at non-targets. In the
@@ -41,8 +43,12 @@ satisfiable by an own-expression readout. Options:
    equally changed non-targets), which isolates regulation-specific structure;
 3. use only targets that are not DE themselves (tests whether the model "knows" a
    relationship the input does not show).
-Option 2 is implemented as an available covariate pattern (`match_genes` accepts
-any covariate); it is **not** enabled.
+**Decision: option 2.** Non-targets are matched on |logFC| in the same knockdown
+in addition to expression, annotation degree, gene length and GC
+(`nontargets.match_on_abs_logfc: true`). This replaces the plan's "not
+differentially expressed" requirement (`exclude_de_q: null`), which cannot hold
+at the same time; known targets from any source remain excluded. Gate 1 uses the
+same rule, so the positive control tests exactly this version.
 
 ### A3. TranscriptFormer causal-order test is trivial as written (3c)
 The attention mask is causal, so a TF placed after a target cannot influence the

@@ -5,6 +5,11 @@
 # refuses to run if it changes after selections were frozen. Edit only before the
 # first freeze; afterwards, record any deviation in docs/PREREGISTRATION.md.
 
+# Freezing is refused while this list is non-empty (sae/select.py: freeze_selection).
+# Resolve each item, record it in docs/PREREGISTRATION.md, then remove it here.
+pending_decisions:
+  - exp2_permutation_resolution   # A1 in docs/METHODS_NOTES.md (adaptive perms + filter proposed below)
+
 sae_quality:
   metrics: [variance_explained, dead_fraction, embedding_recovery_score, probe_retention]
   min_probe_retention: 0.95        # cell-type probe on reconstructions keeps >= 95% accuracy
@@ -40,15 +45,22 @@ experiment2:
   nontargets:
     per_target: 2
     match_on: [mean_logexpr, annotation_degree, gene_length, gc_content]
+    # DEVIATION FROM PLAN TEXT (PI decision 2026-11-30): non-targets are also matched on
+    # |logFC| in the same knockdown, so targets are compared with *equally changed*
+    # non-targets. This removes the own-expression confound (a readout that only reflects
+    # each gene's own input change no longer passes). It replaces the plan's "not DE"
+    # requirement, which is incompatible with |logFC| matching (exclude_de_q: null).
+    match_on_abs_logfc: true
+    exclude_de_q: null              # plan text: 0.05 (non-targets not DE); see above
+    de_q: 0.05                      # FDR for the pseudobulk DE table itself
     # Optional covariate if Gate 1's copula control shows co-expression sensitivity.
     # Changing this after Gate 1 is allowed ONLY on the basis of the simulated controls.
     match_on_coexpression_with_tf: false
-    exclude_de_q: 0.05              # non-targets must not be DE in the knockdown
     exclude_known_targets_any_source: true
   permutation:
     n_perm: 10000
     alternative: greater
-    # DEVIATION FROM PLAN TEXT (pending PI confirmation): with ~20k features BH needs
+    # PROPOSED DEVIATION (PENDING - see pending_decisions): with ~20k features BH needs
     # p <= 0.05/20k = 2.5e-6, below the 1/10,001 floor of 10k shuffles, so no feature
     # could ever pass. Features near the boundary get extra shuffles (up to n_perm_max).
     adaptive: true

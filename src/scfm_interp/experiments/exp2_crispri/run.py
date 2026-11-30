@@ -41,15 +41,20 @@ def prepare_tf_inputs(pdata: PerturbData, tfs: Sequence[str], network: dict, all
             rows = np.sort(rng.choice(rows, cfg["cells"]["max_perturbed_cells"], replace=False))
         ctrl = matched_controls(pdata, rows, rng, n=len(rows))
         Xp, Xc = pdata.X(rows), pdata.X(ctrl)
-        de = pseudobulk_de(Xp, Xc, q=nt_cfg["exclude_de_q"])
+        de = pseudobulk_de(Xp, Xc, q=nt_cfg.get("de_q", 0.05))
         de.index = var_symbols
         de = de[~de.index.duplicated()]
         targets = [g for g in network.get(tf, {}) if g in shared_symbols and g != tf]
         known = set()
         for net in all_networks if nt_cfg["exclude_known_targets_any_source"] else [network]:
             known |= set(net.get(tf, {}))
-        cand = [g for g in cov.index if g not in known and g != tf and g in de.index and not de.loc[g, "de"]]
+        exclude_de = nt_cfg.get("exclude_de_q") is not None
+        cand = [g for g in cov.index if g not in known and g != tf and g in de.index
+                and not (exclude_de and de.loc[g, "de"])]
         c = cov[match_cols].copy()
+        if nt_cfg.get("match_on_abs_logfc"):
+            # compare targets with equally changed non-targets (own-expression confound)
+            c["abs_logfc"] = de["logfc"].abs().reindex(c.index).fillna(0.0)
         if nt_cfg.get("match_on_coexpression_with_tf") and coexpr is not None and tf in coexpr:
             c["coexpr_tf"] = coexpr[tf].reindex(c.index).fillna(0)
         m = match_genes(targets, cand, c, k=nt_cfg["per_target"], rng=rng)

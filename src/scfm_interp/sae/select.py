@@ -84,7 +84,16 @@ def _git_commit() -> str:
         return "unknown"
 
 
+class PendingDecisions(RuntimeError):
+    pass
+
+
 def freeze_selection(selection: dict, metrics: pd.DataFrame, out: Path, prereg: dict) -> dict:
+    pending = prereg.get("pending_decisions") or []
+    if pending:
+        raise PendingDecisions(
+            f"pre-registration has unresolved decisions {pending}; resolve them in configs/prereg.yaml "
+            "and docs/PREREGISTRATION.md before freezing (selection without --freeze still works)")
     out = Path(out)
     if out.exists():
         existing = json.loads(out.read_text())

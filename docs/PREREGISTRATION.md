@@ -23,11 +23,12 @@ Suggested: deposit `configs/prereg.yaml` (and its hash, `scfm info`) on OSF befo
 Gate 2 data are touched.
 
 ## Pending decisions before the first freeze
-See `docs/METHODS_NOTES.md` A1-A2 (permutation resolution and own-expression
-confound). The current file implements A1 (adaptive permutations + independent
-filtering) and leaves A2 at the plan's design.
+`pending_decisions` in `configs/prereg.yaml` lists what is unresolved; freezing is
+refused while it is non-empty. Currently: the Experiment 2 permutation resolution
+(METHODS_NOTES A1). A2 (own-expression confound) was decided: match on |logFC|.
 
 ## Deviation log
 | Date | Item | Change | Reason | Approved by |
 |---|---|---|---|---|
-| (pending) | Exp 2 permutation test | adaptive shuffles (10k -> up to 1M) + activity filter | 10k shuffles cannot pass BH across ~20k features | |
+| (pending) | Exp 2 permutation test | proposed: adaptive shuffles (10k -> up to 1M) + label-independent activity filter | 10k shuffles cannot pass BH across ~20k features (METHODS_NOTES A1) | pending discussion |
+| 2026-11-30 | Exp 2 non-target matching | add \|logFC\| in the knockdown as a matching covariate; drop "not DE" requirement | own-expression confound: an expression-only readout detected 20/20 simulated regulators (METHODS_NOTES A2) | PI |

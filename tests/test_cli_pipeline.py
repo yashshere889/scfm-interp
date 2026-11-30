@@ -50,6 +50,13 @@ def fake_barkla(tmp_path, monkeypatch):
     (mdir / "toytest.yaml").write_text(f"adapter: toy\ncheckpoint: {tmp_path / 'toy.pt'}\nmax_len: 60\n"
                                        f"batch_size: 50\nd_model: 16\nlayers: all\n")
     monkeypatch.setenv("SCFM_EXTRA_MODEL_CONFIGS", str(mdir))
+    import yaml
+    from scfm_interp.config import CONFIG_DIR
+
+    pr = yaml.safe_load(open(CONFIG_DIR / "prereg.yaml"))
+    pr["pending_decisions"] = []  # mechanics test: pretend decisions are resolved
+    (tmp_path / "prereg.yaml").write_text(yaml.safe_dump(pr))
+    monkeypatch.setenv("SCFM_PREREG", str(tmp_path / "prereg.yaml"))
     return tmp_path
 
 
